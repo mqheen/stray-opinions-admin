@@ -49,3 +49,19 @@ export type AdminStats = {
 };
 
 export type FormState = { error: string | null; saved?: boolean };
+
+export type AdminInsights = {
+    vote_heat: { dow: number; hour: number; n: number }[] | null;
+    vibes: { vibe: string; cats: number; score: number }[] | null;
+    approval: { neighborhood: string; up: number; down: number }[] | null;
+    kind_perf: { kind: Kind; cats: number; votes: number; up: number }[] | null;
+    tip_words: { word: string; n: number }[] | null;
+    daily_winners: { day: string; id: number; cat_name: string | null; neighborhood: string | null; image_url: string | null; score: number }[] | null;
+    text_stats: {
+        avg_bio_chars: number | null;
+        avg_tip_chars: number | null;
+        longest_tip: string | null;
+        shortest_tip: string | null;
+    } | null;
+    trains: { line: string; n: number }[] | null;
+};
