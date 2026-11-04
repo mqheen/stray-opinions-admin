@@ -42,7 +42,10 @@ export default async function EditCatPage({ params }: PageProps<'/cats/[id]'>) {
                     <div className="small"><Link href="/cats">← Cats</Link></div>
                     <h1>{name}</h1>
                 </div>
-                <DeleteCatButton id={cat.id} name={name} />
+                <div className="form-actions">
+                    <Link className="btn" href={`/requests?generation_id=${cat.id}`}>Requests</Link>
+                    <DeleteCatButton id={cat.id} name={name} />
+                </div>
             </div>
 
             <div className="edit-layout">

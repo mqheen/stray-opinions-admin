@@ -2,18 +2,12 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { fmtDateTime } from '@/app/lib/format';
+import { fmtDateTime, localDay } from '@/app/lib/format';
 import { VoteMark } from '@/app/components/KindTag';
 
 export type VoteRow = { id: number; value: number; created_at: string; generation_id: number; voter: string; cat: string };
 
 const RENDER_LIMIT = 500;
-
-// YYYY-MM-DD in the viewer's local time, to match <input type="date">.
-function localDay(iso: string) {
-    const d = new Date(iso);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 export function VotesTable({ votes }: { votes: VoteRow[] }) {
     const [value, setValue] = useState<'' | 'up' | 'down'>('');

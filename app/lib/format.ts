@@ -25,3 +25,14 @@ export function fmtDateTime(iso: string | null | undefined) {
         month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
     });
 }
+
+// YYYY-MM-DD in the viewer's local time, to match <input type="date">.
+export function localDay(iso: string) {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function fmtTokens(r: { prompt_tokens: number | null; completion_tokens: number | null }) {
+    if (r.prompt_tokens === null && r.completion_tokens === null) return '—';
+    return `${r.prompt_tokens ?? '?'} in / ${r.completion_tokens ?? '?'} out`;
+}
