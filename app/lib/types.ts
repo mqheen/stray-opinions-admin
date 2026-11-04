@@ -26,8 +26,9 @@ export type Generation = {
     model: string | null;
     cat_name: string | null;
     bio: string | null;
-    tip: string | null;
+    tip: string | null; // the roast (column name kept from the old "tips" feature)
     tone: string | null;
+    is_published: boolean;
     created_at: string;
 };
 

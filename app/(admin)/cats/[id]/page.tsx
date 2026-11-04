@@ -5,6 +5,7 @@ import { fetchAll } from '@/app/lib/fetch-all';
 import { fmtDateTime, fullName } from '@/app/lib/format';
 import type { Generation } from '@/app/lib/types';
 import { Thumb } from '@/app/components/Thumb';
+import { Tag } from '@/app/components/StatusTag';
 import { KindTag, VoteMark } from '@/app/components/KindTag';
 import { CatForm } from '../CatForm';
 import { DeleteCatButton } from '../DeleteCatButton';
@@ -57,6 +58,7 @@ export default async function EditCatPage({ params }: PageProps<'/cats/[id]'>) {
                     <div className="card">
                         <Thumb url={cat.image_url} className="preview" />
                         <dl className="kv" style={{ marginTop: 10 }}>
+                            <dt>Status</dt><dd>{cat.is_published ? <Tag tone="mint">Live</Tag> : <Tag tone="butter">Draft</Tag>}</dd>
                             <dt>Kind</dt><dd><KindTag kind={cat.kind} /></dd>
                             <dt>Posted by</dt><dd>{cat.user_id ? names.get(cat.user_id) ?? '—' : '—'}</dd>
                             <dt>Created</dt><dd>{fmtDateTime(cat.created_at)}</dd>
@@ -67,7 +69,9 @@ export default async function EditCatPage({ params }: PageProps<'/cats/[id]'>) {
                     </div>
 
                     <div className="card">
-                        <h2>Saved prompts</h2>
+                        <h2>Saved text &amp; prompts</h2>
+                        <h3>The roast</h3>
+                        <pre className="prompt-box">{cat.tip || '—'}</pre>
                         <h3>Prompt</h3>
                         <pre className="prompt-box">{cat.prompt || '—'}</pre>
                         <h3>Image prompt</h3>

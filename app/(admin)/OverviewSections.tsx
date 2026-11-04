@@ -28,7 +28,7 @@ function MenuLine({ label, value, sub }: { label: string; value: string; sub?: s
     );
 }
 
-export function Board({ stats }: { stats: AdminStats }) {
+export function Board({ stats, drafts }: { stats: AdminStats; drafts: number | null }) {
     return (
         <section className="board" aria-label="Headline stats">
             <span className="board-sticker">OPEN 24 HRS</span>
@@ -37,6 +37,7 @@ export function Board({ stats }: { stats: AdminStats }) {
                 <MenuLine label="Users" value={n(stats.users)} />
                 <MenuLine label="Cats" value={n(stats.generations)} sub={`(${n(stats.generated)} AI-made · ${n(stats.spotted)} spotted)`} />
                 <MenuLine label="Votes" value={n(stats.votes)} sub={`(${n(stats.upvotes)} ▲ · ${n(stats.downvotes)} ▼)`} />
+                <MenuLine label="Drafts" value={drafts === null ? '—' : n(drafts)} sub="unpublished" />
                 <MenuLine label="Streaks" value={n(stats.active_streaks)} sub="active" />
             </div>
         </section>
@@ -46,7 +47,7 @@ export function Board({ stats }: { stats: AdminStats }) {
 /* ---------- 3. What the cats say ---------- */
 
 export function TipWords({ words }: { words: NonNullable<AdminInsights['tip_words']> }) {
-    if (words.length === 0) return <p className="muted">No tips yet.</p>;
+    if (words.length === 0) return <p className="muted">No roasts yet.</p>;
     const counts = words.map((w) => w.n);
     const min = Math.min(...counts);
     const max = Math.max(...counts);
@@ -311,13 +312,13 @@ export function Receipt({ stats }: { stats: AdminInsights['text_stats'] }) {
         <div className="receipt">
             <div className="receipt-head">BODEGA CATS — RECEIPT</div>
             <div className="receipt-line"><span>AVG BIO</span><span className="receipt-dots" /><span>{chars(stats?.avg_bio_chars)}</span></div>
-            <div className="receipt-line"><span>AVG TIP</span><span className="receipt-dots" /><span>{chars(stats?.avg_tip_chars)}</span></div>
+            <div className="receipt-line"><span>AVG ROAST</span><span className="receipt-dots" /><span>{chars(stats?.avg_tip_chars)}</span></div>
             <div className="receipt-block">
-                <div>LONGEST TIP</div>
+                <div>LONGEST ROAST</div>
                 <q>{stats?.longest_tip ?? '—'}</q>
             </div>
             <div className="receipt-block">
-                <div>SHORTEST TIP</div>
+                <div>SHORTEST ROAST</div>
                 <q>{stats?.shortest_tip ?? '—'}</q>
             </div>
             <div className="receipt-foot">THANK YOU, COME AGAIN</div>

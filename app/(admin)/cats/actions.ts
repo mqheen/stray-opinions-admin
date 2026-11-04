@@ -23,6 +23,8 @@ function parseCat(formData: FormData) {
         prompt: text('prompt'),
         image_prompt: text('image_prompt'),
         model: text('model'),
+        // Unchecked checkboxes are absent from FormData.
+        is_published: formData.get('is_published') !== null,
     };
     if (!fields.image_url) return { error: 'Image URL is required.' };
     if (!fields.cat_name) return { error: 'Name is required.' };
@@ -65,6 +67,22 @@ export async function updateCat(id: number, _prev: FormState, formData: FormData
     const { data, error } = await admin.supabase
         .from('generations')
         .update(parsed.fields)
+        .eq('id', id)
+        .select('id');
+    if (error) return { error: error.message };
+    if (!data?.length) return { error: 'Nothing was updated (missing cat or no permission).' };
+
+    revalidateCat(id);
+    return { error: null, saved: true };
+}
+
+export async function setCatPublished(id: number, isPublished: boolean): Promise<FormState> {
+    const admin = await requireAdmin();
+    if (!admin) return NOT_ADMIN;
+
+    const { data, error } = await admin.supabase
+        .from('generations')
+        .update({ is_published: isPublished })
         .eq('id', id)
         .select('id');
     if (error) return { error: error.message };

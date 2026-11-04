@@ -14,7 +14,7 @@ export default async function ImagesPage() {
                 <h1>Images</h1>
                 <span className="muted">{images.length} total</span>
             </div>
-            <p className="lede muted">Shelter cats shown on the Adopt page. Uploads go to the <span className="mono">spots</span> bucket under <span className="mono">shelter/</span>.</p>
+            <p className="lede muted">Shelter cat photos (legacy) — kept for image upload management.</p>
             <ImagesManager images={images} />
         </>
     );

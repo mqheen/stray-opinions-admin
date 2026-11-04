@@ -5,14 +5,14 @@ import { fullName } from '@/app/lib/format';
 import type { Generation } from '@/app/lib/types';
 import { CatsTable, type CatRow } from './CatsTable';
 
-type GenRow = Pick<Generation, 'id' | 'user_id' | 'image_url' | 'kind' | 'neighborhood' | 'cat_name' | 'created_at'>;
+type GenRow = Pick<Generation, 'id' | 'user_id' | 'image_url' | 'kind' | 'neighborhood' | 'cat_name' | 'is_published' | 'created_at'>;
 
 export default async function CatsPage() {
     const { supabase } = await getSessionProfile();
 
     const [gens, votes, profiles] = await Promise.all([
         fetchAll<GenRow>((from, to) => supabase.from('generations')
-            .select('id, user_id, image_url, kind, neighborhood, cat_name, created_at').order('id').range(from, to)),
+            .select('id, user_id, image_url, kind, neighborhood, cat_name, is_published, created_at').order('id').range(from, to)),
         fetchAll<{ generation_id: number; value: number }>((from, to) => supabase.from('votes')
             .select('generation_id, value').order('id').range(from, to)),
         fetchAll<{ id: string; first_name: string | null; last_name: string | null }>((from, to) => supabase.from('profiles')

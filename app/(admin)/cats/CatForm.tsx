@@ -6,7 +6,7 @@ import type { FormState, Generation } from '@/app/lib/types';
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 type CatValues = Partial<Pick<Generation,
-    'image_url' | 'cat_name' | 'kind' | 'neighborhood' | 'bio' | 'tip' | 'prompt' | 'image_prompt' | 'model'>>;
+    'image_url' | 'cat_name' | 'kind' | 'neighborhood' | 'bio' | 'tip' | 'prompt' | 'image_prompt' | 'model' | 'is_published'>>;
 
 export function CatForm({ action, initial = {}, submitLabel }: { action: Action; initial?: CatValues; submitLabel: string }) {
     const [state, formAction, pending] = useActionState(action, { error: null });
@@ -54,7 +54,7 @@ export function CatForm({ action, initial = {}, submitLabel }: { action: Action;
                 <textarea className="textarea" name="bio" defaultValue={initial.bio ?? ''} />
             </label>
             <label className="field">
-                <span>Tip</span>
+                <span>The roast</span>
                 <textarea className="textarea" name="tip" defaultValue={initial.tip ?? ''} />
             </label>
             <label className="field">
@@ -64,6 +64,10 @@ export function CatForm({ action, initial = {}, submitLabel }: { action: Action;
             <label className="field">
                 <span>Image prompt</span>
                 <textarea className="textarea" name="image_prompt" rows={4} defaultValue={initial.image_prompt ?? ''} />
+            </label>
+            <label className="check">
+                <input type="checkbox" name="is_published" defaultChecked={initial.is_published ?? true} />
+                Published (visible in feed)
             </label>
             <div className="form-actions">
                 <button className="btn btn-primary" type="submit" disabled={pending}>

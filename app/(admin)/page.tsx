@@ -8,10 +8,12 @@ import {
 
 export default async function OverviewPage() {
     const { supabase } = await getSessionProfile();
-    const [statsRes, insightsRes] = await Promise.all([
+    const [statsRes, insightsRes, draftsRes] = await Promise.all([
         supabase.rpc('admin_stats'),
         supabase.rpc('admin_insights'),
+        supabase.from('generations').select('id', { count: 'exact', head: true }).eq('is_published', false),
     ]);
+    const drafts = draftsRes.error ? null : draftsRes.count ?? 0;
     const stats = statsRes.data as AdminStats | null;
     const insights = insightsRes.data as AdminInsights | null;
 
@@ -34,7 +36,7 @@ export default async function OverviewPage() {
         <div className="overview">
             <div className="page-head"><h1>Overview</h1></div>
 
-            <Board stats={stats} />
+            <Board stats={stats} drafts={drafts} />
 
             <section className="card">
                 <h2 className="section-title">Where the cats are</h2>
@@ -51,7 +53,7 @@ export default async function OverviewPage() {
             <div className="grid ov-2-1">
                 <section className="card">
                     <h2 className="section-title">What the cats say</h2>
-                    <p className="small muted section-sub">Most-used words in the cats&apos; tips.</p>
+                    <p className="small muted section-sub">Most-used words in the cats&apos; roasts.</p>
                     <TipWords words={insights.tip_words ?? []} />
                 </section>
                 <Trains trains={insights.trains ?? []} />
