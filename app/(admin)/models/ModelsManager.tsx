@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { LlmModel, LlmProvider, ModelKind } from '@/app/lib/types';
 import { ActiveToggle } from '@/app/components/ActiveToggle';
 import { ConfirmDelete } from '@/app/components/ConfirmDelete';
 import { Tag } from '@/app/components/StatusTag';
 import { useSubmit } from '@/app/components/useSubmit';
+import { FilterBar, matchesQuery, useSearchQuery } from '@/app/components/filters';
 import {
     createModel, createProvider, deleteModel, deleteProvider,
     setModelActive, setProviderActive, updateModel, updateProvider,
@@ -120,6 +121,15 @@ export function ModelsManager({ providers, models, stepCounts }: {
 }) {
     const [editing, setEditing] = useState<Editing<LlmModel>>(null);
     const providerName = new Map(providers.map((p) => [p.id, p.name]));
+    const [query, setQuery] = useSearchQuery();
+    const [providerId, setProviderId] = useState('');
+    const [kind, setKind] = useState('');
+    const [active, setActive] = useState<'' | 'active' | 'inactive'>('');
+    const rows = useMemo(() => models.filter((m) =>
+        (!providerId || String(m.provider_id) === providerId)
+        && (!kind || m.kind === kind)
+        && (!active || m.is_active === (active === 'active'))
+        && matchesQuery(query, m.model_id)), [models, providerId, kind, active, query]);
 
     return (
         <section>
@@ -129,6 +139,28 @@ export function ModelsManager({ providers, models, stepCounts }: {
                     <button className="btn btn-primary btn-sm" disabled={!providers.length} onClick={() => setEditing('new')}>New model</button>
                 )}
             </div>
+
+            <FilterBar
+                query={query} onQuery={setQuery} placeholder="Search model ID"
+                shown={rows.length} total={models.length}
+                onClear={providerId || kind || active ? () => { setQuery(''); setProviderId(''); setKind(''); setActive(''); } : undefined}
+            >
+                <select className="select" value={providerId} onChange={(e) => setProviderId(e.target.value)} aria-label="Provider">
+                    <option value="">All providers</option>
+                    {providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                <select className="select" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind">
+                    <option value="">All kinds</option>
+                    <option value="text">text</option>
+                    <option value="vision">vision</option>
+                    <option value="image">image</option>
+                </select>
+                <select className="select" value={active} onChange={(e) => setActive(e.target.value as '' | 'active' | 'inactive')} aria-label="Active">
+                    <option value="">Active + inactive</option>
+                    <option value="active">Active only</option>
+                    <option value="inactive">Inactive only</option>
+                </select>
+            </FilterBar>
 
             {editing !== null && (
                 <ModelForm key={editing === 'new' ? 'new' : editing.id} model={editing === 'new' ? null : editing} providers={providers} onDone={() => setEditing(null)} />
@@ -149,7 +181,7 @@ export function ModelsManager({ providers, models, stepCounts }: {
                         </tr>
                     </thead>
                     <tbody>
-                        {models.map((m) => {
+                        {rows.map((m) => {
                             const used = stepCounts[m.id] ?? 0;
                             return (
                                 <tr key={m.id} className={isEditing(editing, m) ? 'editing' : m.is_active ? undefined : 'inactive'}>
@@ -174,7 +206,7 @@ export function ModelsManager({ providers, models, stepCounts }: {
                                 </tr>
                             );
                         })}
-                        {models.length === 0 && <tr><td colSpan={8} className="muted">No models yet.</td></tr>}
+                        {rows.length === 0 && <tr><td colSpan={8} className="muted">{models.length === 0 ? 'No models yet.' : 'No models match.'}</td></tr>}
                     </tbody>
                 </table>
             </div>

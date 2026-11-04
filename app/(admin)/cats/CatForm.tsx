@@ -1,25 +1,56 @@
 'use client';
 
-import { startTransition, useActionState } from 'react';
-import Link from 'next/link';
+import { createContext, startTransition, useActionState, useContext, type ReactNode } from 'react';
 import type { FormState, Generation } from '@/app/lib/types';
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 type CatValues = Partial<Pick<Generation,
     'image_url' | 'cat_name' | 'kind' | 'neighborhood' | 'bio' | 'tip' | 'prompt' | 'image_prompt' | 'model' | 'is_published'>>;
 
-export function CatForm({ action, initial = {}, submitLabel }: { action: Action; initial?: CatValues; submitLabel: string }) {
+const FORM_ID = 'cat-form';
+
+type Ctx = { state: FormState; pending: boolean; submit: (formData: FormData) => void };
+const CatEditorContext = createContext<Ctx | null>(null);
+
+function useCatEditor() {
+    const ctx = useContext(CatEditorContext);
+    if (!ctx) throw new Error('CatForm and SaveButton must be rendered inside <CatEditor>.');
+    return ctx;
+}
+
+// Holds the save state so the Save button (in the page header) and the form fields
+// (in the page body) can sit in different places while sharing one submission.
+export function CatEditor({ action, children }: { action: Action; children: ReactNode }) {
     const [state, formAction, pending] = useActionState(action, { error: null });
+    const submit = (formData: FormData) => startTransition(() => formAction(formData));
+    return <CatEditorContext.Provider value={{ state, pending, submit }}>{children}</CatEditorContext.Provider>;
+}
+
+export function SaveButton({ label }: { label: string }) {
+    const { state, pending } = useCatEditor();
+    return (
+        <>
+            {state.error && <span className="error small">{state.error}</span>}
+            {state.saved && !pending && <span className="ok small">Saved.</span>}
+            <button className="btn btn-primary" type="submit" form={FORM_ID} disabled={pending}>
+                {pending ? 'Saving…' : label}
+            </button>
+        </>
+    );
+}
+
+export function CatForm({ initial = {} }: { initial?: CatValues }) {
+    const { submit } = useCatEditor();
 
     return (
         // Submit via onSubmit rather than action={...}: React resets uncontrolled fields
         // after a form action, which would wipe the admin's input on a validation error.
         <form
+            id={FORM_ID}
             className="form"
             onSubmit={(e) => {
                 e.preventDefault();
-                const formData = new FormData(e.currentTarget);
-                startTransition(() => formAction(formData));
+                submit(new FormData(e.currentTarget));
             }}
         >
             <div className="form-row">
@@ -69,14 +100,6 @@ export function CatForm({ action, initial = {}, submitLabel }: { action: Action;
                 <input type="checkbox" name="is_published" defaultChecked={initial.is_published ?? true} />
                 Published (visible in feed)
             </label>
-            <div className="form-actions">
-                <button className="btn btn-primary" type="submit" disabled={pending}>
-                    {pending ? 'Saving…' : submitLabel}
-                </button>
-                <Link className="btn" href="/cats">Cancel</Link>
-                {state.error && <span className="error">{state.error}</span>}
-                {state.saved && !pending && <span className="ok">Saved.</span>}
-            </div>
         </form>
     );
 }

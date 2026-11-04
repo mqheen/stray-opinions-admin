@@ -1,25 +1,28 @@
 'use client';
 
-import { useEffect, useState, useTransition, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, useTransition, type FormEvent } from 'react';
 import { createClient } from '@/app/lib/supabase/client';
 import { SPOTS_BUCKET } from '@/app/lib/storage';
 import type { FormState, ShelterImage } from '@/app/lib/types';
 import { ConfirmDelete } from '@/app/components/ConfirmDelete';
 import { Thumb } from '@/app/components/Thumb';
+import { FilterBar, matchesQuery, useSearchQuery } from '@/app/components/filters';
 import { createImage, deleteImage, updateImage } from './actions';
 
 type Editing = ShelterImage | 'new' | null;
 
 export function ImagesManager({ images }: { images: ShelterImage[] }) {
     const [editing, setEditing] = useState<Editing>(null);
+    const [query, setQuery] = useSearchQuery();
+    const rows = useMemo(() => images.filter((i) => matchesQuery(query, i.name, i.breed)), [images, query]);
 
     return (
         <>
-            <div className="filters">
-                {editing === null && (
-                    <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setEditing('new')}>New image</button>
-                )}
-            </div>
+            <FilterBar
+                query={query} onQuery={setQuery} placeholder="Search name or breed"
+                shown={rows.length} total={images.length}
+                actions={editing === null && <button className="btn btn-primary btn-sm" onClick={() => setEditing('new')}>New image</button>}
+            />
 
             {editing !== null && (
                 <ImageForm key={editing === 'new' ? 'new' : editing.id} image={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />
@@ -38,7 +41,7 @@ export function ImagesManager({ images }: { images: ShelterImage[] }) {
                         </tr>
                     </thead>
                     <tbody>
-                        {images.map((img) => (
+                        {rows.map((img) => (
                             <tr key={img.id} className={editing !== 'new' && editing?.id === img.id ? 'editing' : undefined}>
                                 <td><Thumb url={img.image_url} /></td>
                                 <td><b>{img.name ?? 'Unnamed'}</b></td>
@@ -55,7 +58,7 @@ export function ImagesManager({ images }: { images: ShelterImage[] }) {
                                 </td>
                             </tr>
                         ))}
-                        {images.length === 0 && <tr><td colSpan={6} className="muted">No images yet.</td></tr>}
+                        {rows.length === 0 && <tr><td colSpan={6} className="muted">{images.length === 0 ? 'No images yet.' : 'No images match.'}</td></tr>}
                     </tbody>
                 </table>
             </div>

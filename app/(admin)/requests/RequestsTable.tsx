@@ -8,6 +8,7 @@ import type { Kind, RequestStatus } from '@/app/lib/types';
 import { Avatar } from '@/app/components/Avatar';
 import { KindTag } from '@/app/components/KindTag';
 import { StatusTag } from '@/app/components/StatusTag';
+import { DateRange, FilterBar, matchesQuery, useSearchQuery } from '@/app/components/filters';
 
 export type RequestRow = {
     id: number;
@@ -19,6 +20,7 @@ export type RequestRow = {
     user: string;
     avatar_url: string | null;
     mix: string | null;
+    cat: string | null;
 };
 
 const RENDER_LIMIT = 500;
@@ -26,12 +28,14 @@ const STATUSES: RequestStatus[] = ['pending', 'running', 'succeeded', 'failed'];
 
 export function RequestsTable({ requests }: { requests: RequestRow[] }) {
     const router = useRouter();
+    const [query, setQuery] = useSearchQuery();
     const [status, setStatus] = useState('');
     const [kind, setKind] = useState('');
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
 
     const filtered = useMemo(() => requests.filter((r) => {
+        if (!matchesQuery(query, r.user, r.cat)) return false;
         if (status && r.status !== status) return false;
         if (kind && r.kind !== kind) return false;
         if (from || to) {
@@ -40,13 +44,17 @@ export function RequestsTable({ requests }: { requests: RequestRow[] }) {
             if (to && day > to) return false;
         }
         return true;
-    }), [requests, status, kind, from, to]);
+    }), [requests, query, status, kind, from, to]);
 
-    const isFiltered = !!(status || kind || from || to);
+    const isFiltered = !!(query || status || kind || from || to);
 
     return (
         <>
-            <div className="filters">
+            <FilterBar
+                query={query} onQuery={setQuery} placeholder="Search user or cat name"
+                shown={filtered.length} total={requests.length}
+                onClear={isFiltered ? () => { setQuery(''); setStatus(''); setKind(''); setFrom(''); setTo(''); } : undefined}
+            >
                 <select className="select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
                     <option value="">All statuses</option>
                     {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -56,13 +64,8 @@ export function RequestsTable({ requests }: { requests: RequestRow[] }) {
                     <option value="generated">AI-made</option>
                     <option value="spotted">Spotted</option>
                 </select>
-                <label className="small">From <input className="input" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
-                <label className="small">To <input className="input" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
-                {isFiltered && (
-                    <button className="btn btn-sm" onClick={() => { setStatus(''); setKind(''); setFrom(''); setTo(''); }}>Clear</button>
-                )}
-                <span className="muted small">{filtered.length} of {requests.length}</span>
-            </div>
+                <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
+            </FilterBar>
 
             <div className="table-wrap">
                 <table className="data">
@@ -95,7 +98,7 @@ export function RequestsTable({ requests }: { requests: RequestRow[] }) {
                                 <td className="num nowrap">{r.duration_ms === null ? '—' : `${r.duration_ms.toLocaleString('en-US')} ms`}</td>
                                 <td>
                                     {r.generation_id
-                                        ? <Link href={`/cats/${r.generation_id}`} onClick={(e) => e.stopPropagation()}>Cat #{r.generation_id}</Link>
+                                        ? <Link href={`/cats/${r.generation_id}`} onClick={(e) => e.stopPropagation()}>{r.cat ?? `Cat #${r.generation_id}`}</Link>
                                         : <span className="muted">—</span>}
                                 </td>
                             </tr>

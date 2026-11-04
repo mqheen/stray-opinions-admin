@@ -6,40 +6,29 @@ const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('en-US');
 const signed = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${Math.abs(v)}` : '±0');
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—');
 
-// Stable small integer from a string, so sticker tilts don't change between renders.
-function hash(s: string) {
-    let h = 0;
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-    return Math.abs(h);
-}
+/* ---------- 1. Headline tiles ---------- */
 
-/* ---------- 1. The board ---------- */
-
-function MenuLine({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Tile({ label, value, sub, note }: { label: string; value: string; sub?: string; note?: string }) {
     return (
-        <div className="menu-line">
-            <span>{label}</span>
-            <span className="leader" aria-hidden />
-            <span className="menu-value">
-                {value}
-                {sub && <span className="menu-sub">{sub}</span>}
-            </span>
+        <div className="tile">
+            <div className="tile-label">{label}</div>
+            <div className="tile-value">{value}</div>
+            {sub && <div className="tile-sub">{sub}</div>}
+            {note && <div className="tile-note muted small">{note}</div>}
         </div>
     );
 }
 
-export function Board({ stats, drafts }: { stats: AdminStats; drafts: number | null }) {
+export function StatTiles({ stats, drafts }: { stats: AdminStats; drafts: number | null }) {
     return (
-        <section className="board" aria-label="Headline stats">
-            <span className="board-sticker">OPEN 24 HRS</span>
-            <div className="board-title">The Board</div>
-            <div className="menu">
-                <MenuLine label="Users" value={n(stats.users)} />
-                <MenuLine label="Cats" value={n(stats.generations)} sub={`(${n(stats.generated)} AI-made · ${n(stats.spotted)} spotted)`} />
-                <MenuLine label="Votes" value={n(stats.votes)} sub={`(${n(stats.upvotes)} ▲ · ${n(stats.downvotes)} ▼)`} />
-                <MenuLine label="Drafts" value={drafts === null ? '—' : n(drafts)} sub="unpublished" />
-                <MenuLine label="Streaks" value={n(stats.active_streaks)} sub="active" />
-            </div>
+        <section className="tiles" aria-label="Headline stats">
+            <Tile label="Users" value={n(stats.users)} />
+            <Tile
+                label="Cats" value={n(stats.generations)}
+                sub={`${n(stats.generated)} AI-made · ${n(stats.spotted)} spotted`}
+                note={drafts === null ? undefined : `${n(drafts)} draft${drafts === 1 ? '' : 's'}`}
+            />
+            <Tile label="Votes" value={n(stats.votes)} sub={`${n(stats.upvotes)} ▲ · ${n(stats.downvotes)} ▼`} />
         </section>
     );
 }
@@ -60,7 +49,7 @@ export function TipWords({ words }: { words: NonNullable<AdminInsights['tip_word
                     key={w.word}
                     className="sticker"
                     title={`“${w.word}” appears ${w.n}×`}
-                    style={{ fontSize: size(w.n), transform: `rotate(${(hash(w.word) % 7) - 3}deg)` }}
+                    style={{ fontSize: size(w.n) }}
                 >
                     {w.word}
                     <span className="sticker-count">{w.n}</span>
@@ -87,10 +76,10 @@ paint('S', '#808183');
 
 export function Trains({ trains }: { trains: NonNullable<AdminInsights['trains']> }) {
     return (
-        <div className="ink-panel">
-            <h3>Trains the cats talk about</h3>
+        <section className="card">
+            <h2 className="section-title">Trains the cats talk about</h2>
             {trains.length === 0 ? (
-                <p className="ink-muted">No trains mentioned yet.</p>
+                <p className="muted">No trains mentioned yet.</p>
             ) : (
                 <ul className="train-list">
                     {trains.map((t) => {
@@ -104,7 +93,7 @@ export function Trains({ trains }: { trains: NonNullable<AdminInsights['trains']
                     })}
                 </ul>
             )}
-        </div>
+        </section>
     );
 }
 
@@ -223,13 +212,15 @@ export function VibeCheck({ vibes }: { vibes: NonNullable<AdminInsights['vibes']
     return (
         <div className="hbars">
             {rows.map((r) => (
-                <div key={r.vibe} className="hbar-row" title={`${r.vibe}: ${r.cats} cats, net ${signed(r.score)}`}>
+                <div key={r.vibe} className="hbar-row has-tip" tabIndex={0}>
                     <span className="hbar-label">{r.vibe}</span>
                     <div className="hbar-track">
                         <div className="hbar-fill" style={{ width: `${(r.cats / max) * 100}%` }} />
-                        <span className="hbar-value">{r.cats}</span>
-                        <span className={`score-chip ${r.score > 0 ? 'pos' : r.score < 0 ? 'neg' : ''}`}>{signed(r.score)}</span>
                     </div>
+                    <span className="tip" role="tooltip">
+                        <b>{r.vibe}</b>
+                        <span>{n(r.cats)} cat{r.cats === 1 ? '' : 's'} · net score {signed(r.score)}</span>
+                    </span>
                 </div>
             ))}
         </div>
@@ -245,13 +236,17 @@ export function Approval({ rows }: { rows: NonNullable<AdminInsights['approval']
             {sorted.map((r) => {
                 const total = r.up + r.down;
                 return (
-                    <div key={r.neighborhood} className="hbar-row" title={`${r.neighborhood}: ${r.up} ▲ · ${r.down} ▼`}>
+                    <div key={r.neighborhood} className="hbar-row approval-row has-tip" tabIndex={0}>
                         <span className="hbar-label">{r.neighborhood}</span>
                         <div className="split">
-                            {r.up > 0 && <div className="split-up" style={{ flexGrow: r.up }}>{r.up}</div>}
-                            {r.down > 0 && <div className="split-down" style={{ flexGrow: r.down }}>{r.down}</div>}
+                            {r.up > 0 && <div className="split-up" style={{ flexGrow: r.up }} />}
+                            {r.down > 0 && <div className="split-down" style={{ flexGrow: r.down }} />}
                         </div>
-                        <span className="split-pct"><b>{pct(r.up, total)}</b> <span className="muted small">of {total}</span></span>
+                        <span className="split-pct"><b>{pct(r.up, total)}</b></span>
+                        <span className="tip" role="tooltip">
+                            <b>{r.neighborhood}</b>
+                            <span>{n(r.up)} ▲ · {n(r.down)} ▼ ({n(total)} vote{total === 1 ? '' : 's'})</span>
+                        </span>
                     </div>
                 );
             })}
@@ -301,27 +296,5 @@ export function KindScorecard({ perf }: { perf: NonNullable<AdminInsights['kind_
                 </tbody>
             </table>
         </>
-    );
-}
-
-/* ---------- 8. Receipt ---------- */
-
-export function Receipt({ stats }: { stats: AdminInsights['text_stats'] }) {
-    const chars = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v)} chars`);
-    return (
-        <div className="receipt">
-            <div className="receipt-head">BODEGA CATS — RECEIPT</div>
-            <div className="receipt-line"><span>AVG BIO</span><span className="receipt-dots" /><span>{chars(stats?.avg_bio_chars)}</span></div>
-            <div className="receipt-line"><span>AVG ROAST</span><span className="receipt-dots" /><span>{chars(stats?.avg_tip_chars)}</span></div>
-            <div className="receipt-block">
-                <div>LONGEST ROAST</div>
-                <q>{stats?.longest_tip ?? '—'}</q>
-            </div>
-            <div className="receipt-block">
-                <div>SHORTEST ROAST</div>
-                <q>{stats?.shortest_tip ?? '—'}</q>
-            </div>
-            <div className="receipt-foot">THANK YOU, COME AGAIN</div>
-        </div>
     );
 }

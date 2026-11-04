@@ -8,7 +8,10 @@ import type { Generation } from '@/app/lib/types';
 import { Thumb } from '@/app/components/Thumb';
 import { KindTag } from '@/app/components/KindTag';
 import { Tag } from '@/app/components/StatusTag';
+import { SegToggle, FilterBar, matchesQuery, useSearchQuery } from '@/app/components/filters';
+import { ConfirmDelete } from '@/app/components/ConfirmDelete';
 import { PublishButton } from './PublishButton';
+import { deleteCatFromList } from './actions';
 
 export type CatRow = Pick<Generation, 'id' | 'image_url' | 'kind' | 'neighborhood' | 'cat_name' | 'is_published' | 'created_at'> & {
     poster: string;
@@ -19,7 +22,7 @@ type StatusFilter = 'all' | 'live' | 'drafts';
 
 export function CatsTable({ cats }: { cats: CatRow[] }) {
     const router = useRouter();
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useSearchQuery();
     const [kind, setKind] = useState('');
     const [hood, setHood] = useState('');
     const [status, setStatus] = useState<StatusFilter>('all');
@@ -31,40 +34,29 @@ export function CatsTable({ cats }: { cats: CatRow[] }) {
     );
 
     const rows = useMemo(() => {
-        const q = query.trim().toLowerCase();
         return cats
             .filter((c) => (status === 'all' || (status === 'live') === c.is_published)
                 && (!kind || c.kind === kind)
                 && (!hood || c.neighborhood === hood)
-                && (!q || (c.cat_name ?? '').toLowerCase().includes(q)))
+                && matchesQuery(query, c.cat_name))
             .sort(sort === 'score'
                 ? (a, b) => b.score - a.score || b.created_at.localeCompare(a.created_at)
                 : (a, b) => b.created_at.localeCompare(a.created_at));
     }, [cats, query, status, kind, hood, sort]);
 
-    const liveCount = cats.filter((c) => c.is_published).length;
-    const statusChips: { key: StatusFilter; label: string; count: number }[] = [
-        { key: 'all', label: 'All', count: cats.length },
-        { key: 'live', label: 'Live', count: liveCount },
-        { key: 'drafts', label: 'Drafts', count: cats.length - liveCount },
-    ];
+    const isFiltered = !!(query || status !== 'all' || kind || hood);
 
     return (
         <>
-            <div className="chips" role="group" aria-label="Status">
-                {statusChips.map((c) => (
-                    <button
-                        key={c.key} type="button"
-                        className={`chip${status === c.key ? ' active' : ''}`}
-                        aria-pressed={status === c.key}
-                        onClick={() => setStatus(c.key)}
-                    >
-                        {c.label}<span className="muted">{c.count}</span>
-                    </button>
-                ))}
-            </div>
-            <div className="filters">
-                <input className="input search" type="search" placeholder="Search by name" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <FilterBar
+                query={query} onQuery={setQuery} placeholder="Search by name"
+                shown={rows.length} total={cats.length}
+                onClear={isFiltered ? () => { setQuery(''); setStatus('all'); setKind(''); setHood(''); } : undefined}
+            >
+                <SegToggle
+                    label="Status" value={status} onChange={setStatus}
+                    options={[{ value: 'all', label: 'All' }, { value: 'live', label: 'Live' }, { value: 'drafts', label: 'Drafts' }]}
+                />
                 <select className="select" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind">
                     <option value="">All kinds</option>
                     <option value="generated">AI-made</option>
@@ -78,8 +70,7 @@ export function CatsTable({ cats }: { cats: CatRow[] }) {
                     <option value="newest">Newest first</option>
                     <option value="score">Highest score</option>
                 </select>
-                <span className="muted small">{rows.length} of {cats.length}</span>
-            </div>
+            </FilterBar>
 
             <div className="table-wrap">
                 <table className="data">
@@ -107,7 +98,15 @@ export function CatsTable({ cats }: { cats: CatRow[] }) {
                                 <td>{c.poster}</td>
                                 <td className="num"><b>{c.score > 0 ? '+' : ''}{c.score}</b></td>
                                 <td className="nowrap">{fmtDate(c.created_at)}</td>
-                                <td className="nowrap"><PublishButton id={c.id} isPublished={c.is_published} /></td>
+                                <td>
+                                    <div className="row-actions">
+                                        <PublishButton id={c.id} isPublished={c.is_published} />
+                                        <Link className="btn btn-sm" href={`/cats/${c.id}`} onClick={(e) => e.stopPropagation()}>Edit</Link>
+                                        <ConfirmDelete title={`Delete “${c.cat_name ?? 'this cat'}”?`} action={deleteCatFromList.bind(null, c.id)}>
+                                            <p>This permanently removes the cat and all of its votes. It can&apos;t be undone.</p>
+                                        </ConfirmDelete>
+                                    </div>
+                                </td>
                             </tr>
                         ))}
                         {rows.length === 0 && <tr><td colSpan={9} className="muted">No cats match.</td></tr>}

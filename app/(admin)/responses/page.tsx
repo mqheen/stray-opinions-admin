@@ -8,6 +8,8 @@ type Row = Pick<LlmResponse, 'id' | 'request_id' | 'model_id' | 'response_text' 
     llm_models: { model_id: string; display_name: string | null } | null;
 };
 
+const SEARCH_CHARS = 2000;
+
 export default async function ResponsesPage() {
     const { supabase } = await getSessionProfile();
     const responses = await fetchAll<Row>((from, to) => supabase.from('llm_responses')
@@ -21,8 +23,9 @@ export default async function ResponsesPage() {
         model_id: r.model_id,
         model: r.llm_models ? r.llm_models.display_name ?? r.llm_models.model_id : null,
         step: r.prompt_chain_steps?.name ?? null,
-        // Only the table preview is needed; the full text is on the request page.
-        response_preview: r.response_text ? r.response_text.slice(0, 200) : null,
+        // Capped so the payload stays small; the full text is on the request page.
+        // Search on this page covers these first characters only.
+        response_text: r.response_text ? r.response_text.slice(0, SEARCH_CHARS) : null,
         prompt_tokens: r.prompt_tokens,
         completion_tokens: r.completion_tokens,
         latency_ms: r.latency_ms,

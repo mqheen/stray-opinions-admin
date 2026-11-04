@@ -92,7 +92,8 @@ export async function setCatPublished(id: number, isPublished: boolean): Promise
     return { error: null, saved: true };
 }
 
-export async function deleteCat(id: number): Promise<FormState> {
+// Deletes without redirecting, so it can be used from the list (the row just disappears).
+export async function deleteCatFromList(id: number): Promise<FormState> {
     const admin = await requireAdmin();
     if (!admin) return NOT_ADMIN;
 
@@ -101,5 +102,11 @@ export async function deleteCat(id: number): Promise<FormState> {
     if (!data?.length) return { error: 'Nothing was deleted (missing cat or no permission).' };
 
     revalidateCat(id);
+    return { error: null };
+}
+
+export async function deleteCat(id: number): Promise<FormState> {
+    const res = await deleteCatFromList(id);
+    if (res.error) return res;
     redirect('/cats');
 }

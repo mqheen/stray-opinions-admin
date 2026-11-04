@@ -5,12 +5,15 @@ import type { Term } from '@/app/lib/types';
 import { ActiveToggle } from '@/app/components/ActiveToggle';
 import { ConfirmDelete } from '@/app/components/ConfirmDelete';
 import { useSubmit } from '@/app/components/useSubmit';
+import { FilterBar, matchesQuery, useSearchQuery } from '@/app/components/filters';
 import { createTerm, deleteTerm, setTermActive, updateTerm } from './actions';
 
 type Editing = Term | 'new' | null;
 
 export function TermsManager({ terms }: { terms: Term[] }) {
     const [category, setCategory] = useState('');
+    const [query, setQuery] = useSearchQuery();
+    const [active, setActive] = useState<'' | 'active' | 'inactive'>('');
     const [editing, setEditing] = useState<Editing>(null);
 
     const categories = useMemo(() => {
@@ -23,10 +26,13 @@ export function TermsManager({ terms }: { terms: Term[] }) {
         const byCat = new Map<string, Term[]>();
         for (const t of terms) {
             if (category && t.category !== category) continue;
+            if (active && t.is_active !== (active === 'active')) continue;
+            if (!matchesQuery(query, t.term, t.description)) continue;
             byCat.set(t.category, [...(byCat.get(t.category) ?? []), t]);
         }
         return [...byCat].sort(([a], [b]) => a.localeCompare(b));
-    }, [terms, category]);
+    }, [terms, category, active, query]);
+    const shown = groups.reduce((n, [, rows]) => n + rows.length, 0);
 
     return (
         <>
@@ -39,10 +45,20 @@ export function TermsManager({ terms }: { terms: Term[] }) {
                         {c}<span className="muted">{n}</span>
                     </button>
                 ))}
-                {editing === null && (
-                    <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setEditing('new')}>New term</button>
-                )}
             </div>
+
+            <FilterBar
+                query={query} onQuery={setQuery} placeholder="Search term or description"
+                shown={shown} total={terms.length}
+                onClear={category || active ? () => { setQuery(''); setCategory(''); setActive(''); } : undefined}
+                actions={editing === null && <button className="btn btn-primary btn-sm" onClick={() => setEditing('new')}>New term</button>}
+            >
+                <select className="select" value={active} onChange={(e) => setActive(e.target.value as '' | 'active' | 'inactive')} aria-label="Active">
+                    <option value="">Active + inactive</option>
+                    <option value="active">Active only</option>
+                    <option value="inactive">Inactive only</option>
+                </select>
+            </FilterBar>
 
             {editing !== null && (
                 <TermForm
@@ -87,7 +103,7 @@ export function TermsManager({ terms }: { terms: Term[] }) {
                                 ))}
                             </Fragment>
                         ))}
-                        {groups.length === 0 && <tr><td colSpan={5} className="muted">No terms yet.</td></tr>}
+                        {groups.length === 0 && <tr><td colSpan={5} className="muted">{terms.length === 0 ? 'No terms yet.' : 'No terms match.'}</td></tr>}
                     </tbody>
                 </table>
             </div>

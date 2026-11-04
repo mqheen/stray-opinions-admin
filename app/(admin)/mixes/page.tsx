@@ -1,10 +1,7 @@
-import Link from 'next/link';
 import { getSessionProfile } from '@/app/lib/auth';
 import { fetchAll } from '@/app/lib/fetch-all';
-import { fmtDateTime } from '@/app/lib/format';
 import type { PromptChainMix } from '@/app/lib/types';
-import { ActiveToggle } from '@/app/components/ActiveToggle';
-import { setMixActive } from './actions';
+import { MixesTable } from './MixesTable';
 
 export default async function MixesPage() {
     const { supabase } = await getSessionProfile();
@@ -31,36 +28,7 @@ export default async function MixesPage() {
             </div>
             <p className="lede muted">A mix picks which chains run for a generation request, in what order and with what weight.</p>
 
-            <div className="table-wrap">
-                <table className="data">
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Slug</th>
-                            <th>Description</th>
-                            <th className="num">Chains</th>
-                            <th>Updated</th>
-                            <th>Active</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {mixes.map((m) => {
-                            const c = counts.get(m.id);
-                            return (
-                                <tr key={m.id} className={m.is_active ? undefined : 'inactive'}>
-                                    <td><Link href={`/mixes/${m.id}`}><b>{m.name}</b></Link></td>
-                                    <td className="mono">{m.slug}</td>
-                                    <td><div className="truncate" title={m.description ?? ''}>{m.description ?? '—'}</div></td>
-                                    <td className="num">{c ? `${c.enabled} / ${c.total}` : 0}</td>
-                                    <td className="nowrap">{fmtDateTime(m.updated_at)}</td>
-                                    <td><ActiveToggle checked={m.is_active} action={setMixActive.bind(null, m.id)} /></td>
-                                </tr>
-                            );
-                        })}
-                        {mixes.length === 0 && <tr><td colSpan={6} className="muted">No mixes yet.</td></tr>}
-                    </tbody>
-                </table>
-            </div>
+            <MixesTable mixes={mixes.map((m) => ({ ...m, enabled: counts.get(m.id)?.enabled ?? 0, total: counts.get(m.id)?.total ?? 0 }))} />
         </>
     );
 }

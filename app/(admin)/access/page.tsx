@@ -1,7 +1,7 @@
 import { getSessionProfile } from '@/app/lib/auth';
 import { fetchAll } from '@/app/lib/fetch-all';
 import type { AccessEntry } from '@/app/lib/types';
-import { AccessList } from './AccessList';
+import { AccessManager } from './AccessList';
 import { addDomain, addEmail, deleteDomain, deleteEmail, setDomainActive, setEmailActive } from './actions';
 
 type Row = { id: number; note: string | null; is_active: boolean; created_at: string };
@@ -36,23 +36,17 @@ export default async function AccessPage() {
                 </p>
             </div>
 
-            <AccessList
-                title="Allowed signup domains"
-                placeholder="example.edu"
-                inputType="text"
-                entries={domainRows}
-                addAction={addDomain}
-                deleteAction={deleteDomain}
-                activeAction={setDomainActive}
-            />
-            <AccessList
-                title="Whitelisted emails"
-                placeholder="someone@example.com"
-                inputType="email"
-                entries={emailRows}
-                addAction={addEmail}
-                deleteAction={deleteEmail}
-                activeAction={setEmailActive}
+            <AccessManager
+                lists={[
+                    {
+                        title: 'Allowed signup domains', placeholder: 'example.edu', inputType: 'text', entries: domainRows,
+                        addAction: addDomain, deleteAction: deleteDomain, activeAction: setDomainActive,
+                    },
+                    {
+                        title: 'Whitelisted emails', placeholder: 'someone@example.com', inputType: 'email', entries: emailRows,
+                        addAction: addEmail, deleteAction: deleteEmail, activeAction: setEmailActive,
+                    },
+                ]}
             />
         </>
     );

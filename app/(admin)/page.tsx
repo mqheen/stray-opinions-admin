@@ -1,9 +1,8 @@
 import { getSessionProfile } from '@/app/lib/auth';
 import type { AdminInsights, AdminStats } from '@/app/lib/types';
-import { KindDonut } from './OverviewCharts';
-import { MAPPED_NEIGHBORHOODS, TransitDiagram } from './TransitDiagram';
+import { DailyLine, KindDonut, Leaderboard, type NeighborhoodRow } from './OverviewCharts';
 import {
-    Approval, Board, KindScorecard, PunchCard, Receipt, TipWords, Trains, VibeCheck, WinnersStrip,
+    Approval, KindScorecard, PunchCard, StatTiles, TipWords, Trains, VibeCheck, WinnersStrip,
 } from './OverviewSections';
 
 export default async function OverviewPage() {
@@ -27,36 +26,36 @@ export default async function OverviewPage() {
         );
     }
 
-    const neighborhoods = stats.by_neighborhood ?? [];
-    const offMap = neighborhoods
-        .filter((r) => !r.neighborhood || !MAPPED_NEIGHBORHOODS.has(r.neighborhood))
-        .reduce((sum, r) => sum + r.cats, 0);
+    // Per-neighborhood cats and net score come from admin_stats; vote counts are up + down from admin_insights.
+    const hoods = new Map<string, NeighborhoodRow>();
+    for (const r of stats.by_neighborhood ?? []) {
+        if (r.neighborhood) hoods.set(r.neighborhood, { name: r.neighborhood, cats: r.cats, votes: 0, score: r.score });
+    }
+    for (const a of insights.approval ?? []) {
+        const row = hoods.get(a.neighborhood) ?? { name: a.neighborhood, cats: 0, votes: 0, score: 0 };
+        row.votes = a.up + a.down;
+        hoods.set(a.neighborhood, row);
+    }
+
+    const kindPerf = (kind: 'spotted' | 'generated') => insights.kind_perf?.find((k) => k.kind === kind)?.votes ?? 0;
 
     return (
         <div className="overview">
             <div className="page-head"><h1>Overview</h1></div>
 
-            <Board stats={stats} drafts={drafts} />
+            <StatTiles stats={stats} drafts={drafts} />
 
-            <section className="card">
-                <h2 className="section-title">Where the cats are</h2>
-                <TransitDiagram stats={neighborhoods} />
-                <div className="legend">
-                    <span><i className="swatch round" style={{ background: 'var(--mint)' }} />Net score above 0</span>
-                    <span><i className="swatch round" style={{ background: 'var(--red)' }} />Net score below 0</span>
-                    <span><i className="swatch round" style={{ background: 'var(--paper)' }} />Even, or no cats</span>
-                    <span className="muted">Bigger station = more cats.</span>
-                    {offMap > 0 && <span className="muted">Not on the map: {offMap} cat{offMap === 1 ? '' : 's'} with no or unknown neighborhood.</span>}
-                </div>
-            </section>
-
-            <div className="grid ov-2-1">
+            <div className="grid grid-2">
                 <section className="card">
-                    <h2 className="section-title">What the cats say</h2>
-                    <p className="small muted section-sub">Most-used words in the cats&apos; roasts.</p>
-                    <TipWords words={insights.tip_words ?? []} />
+                    <h2 className="section-title">Cats by neighborhood</h2>
+                    <p className="small muted section-sub">Hover a row for the numbers.</p>
+                    <Leaderboard rows={[...hoods.values()]} />
                 </section>
-                <Trains trains={insights.trains ?? []} />
+                <section className="card">
+                    <h2 className="section-title">Last 14 days</h2>
+                    <p className="small muted section-sub">Hover a point for the day&apos;s numbers.</p>
+                    <DailyLine days={stats.by_day ?? []} />
+                </section>
             </div>
 
             <section className="card">
@@ -72,7 +71,7 @@ export default async function OverviewPage() {
             <div className="grid grid-2">
                 <section className="card">
                     <h2 className="section-title">Vibe check</h2>
-                    <p className="small muted section-sub">Cats per vibe, with net score.</p>
+                    <p className="small muted section-sub">Cats per vibe. Hover for net score.</p>
                     <VibeCheck vibes={insights.vibes ?? []} />
                 </section>
                 <section className="card">
@@ -85,14 +84,20 @@ export default async function OverviewPage() {
             <div className="grid grid-2">
                 <section className="card">
                     <h2 className="section-title">Spotted vs AI-made</h2>
-                    <KindDonut spotted={stats.spotted ?? 0} generated={stats.generated ?? 0} />
+                    <KindDonut
+                        cats={{ spotted: stats.spotted ?? 0, generated: stats.generated ?? 0 }}
+                        votes={{ spotted: kindPerf('spotted'), generated: kindPerf('generated') }}
+                    />
                     <KindScorecard perf={insights.kind_perf ?? []} />
                 </section>
-                <section className="card receipt-card">
-                    <h2 className="section-title">Text stats</h2>
-                    <Receipt stats={insights.text_stats} />
-                </section>
+                <Trains trains={insights.trains ?? []} />
             </div>
+
+            <section className="card">
+                <h2 className="section-title">What the cats say</h2>
+                <p className="small muted section-sub">Most-used words in the cats&apos; roasts.</p>
+                <TipWords words={insights.tip_words ?? []} />
+            </section>
         </div>
     );
 }

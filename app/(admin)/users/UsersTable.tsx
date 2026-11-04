@@ -7,31 +7,33 @@ import { fmtDate, fmtDateTime, fullName, streakTitle } from '@/app/lib/format';
 import type { AdminUser, Kind } from '@/app/lib/types';
 import { Avatar } from '@/app/components/Avatar';
 import { Thumb } from '@/app/components/Thumb';
+import { FilterBar, matchesQuery, useSearchQuery } from '@/app/components/filters';
 import { KindTag, VoteMark } from '@/app/components/KindTag';
 
 export type UserRow = AdminUser & { cats: number; votes: number };
 
 export function UsersTable({ users }: { users: UserRow[] }) {
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useSearchQuery();
+    const [adminsOnly, setAdminsOnly] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     const filtered = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        if (!q) return users;
-        return users.filter((u) => `${fullName(u, '')} ${u.email ?? ''}`.toLowerCase().includes(q));
-    }, [users, query]);
+        return users.filter((u) => (!adminsOnly || u.is_superadmin) && matchesQuery(query, fullName(u, ''), u.email));
+    }, [users, query, adminsOnly]);
 
     const selected = users.find((u) => u.id === selectedId) ?? null;
 
     return (
         <>
-            <div className="filters">
-                <input
-                    className="input search" type="search" placeholder="Search name or email"
-                    value={query} onChange={(e) => setQuery(e.target.value)}
-                />
-                {query && <span className="muted small">{filtered.length} match{filtered.length === 1 ? '' : 'es'}</span>}
-            </div>
+            <FilterBar
+                query={query} onQuery={setQuery} placeholder="Search name or email"
+                shown={filtered.length} total={users.length}
+                onClear={() => { setQuery(''); setAdminsOnly(false); }}
+            >
+                <label className="check">
+                    <input type="checkbox" checked={adminsOnly} onChange={(e) => setAdminsOnly(e.target.checked)} /> Admins only
+                </label>
+            </FilterBar>
 
             <div className="table-wrap">
                 <table className="data">

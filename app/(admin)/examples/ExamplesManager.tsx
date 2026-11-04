@@ -7,6 +7,7 @@ import { ActiveToggle } from '@/app/components/ActiveToggle';
 import { ConfirmDelete } from '@/app/components/ConfirmDelete';
 import { Tag } from '@/app/components/StatusTag';
 import { useSubmit } from '@/app/components/useSubmit';
+import { FilterBar, matchesQuery, useSearchQuery } from '@/app/components/filters';
 import { createExample, deleteExample, setExampleActive, updateExample } from './actions';
 
 // The stored kind value stays 'tip'; only the label says roast.
@@ -20,22 +21,37 @@ type Editing = GenerationExample | 'new' | null;
 
 export function ExamplesManager({ examples }: { examples: GenerationExample[] }) {
     const [kind, setKind] = useState('');
+    const [hood, setHood] = useState('');
+    const [query, setQuery] = useSearchQuery();
     const [editing, setEditing] = useState<Editing>(null);
 
-    const rows = useMemo(() => examples.filter((e) => !kind || e.kind === kind), [examples, kind]);
+    const neighborhoods = useMemo(
+        () => [...new Set(examples.map((e) => e.neighborhood).filter((n): n is string => !!n))].sort(),
+        [examples]
+    );
+    const rows = useMemo(() => examples.filter((e) =>
+        (!kind || e.kind === kind)
+        && (!hood || (hood === '__any' ? !e.neighborhood : e.neighborhood === hood))
+        && matchesQuery(query, e.output)), [examples, kind, hood, query]);
 
     return (
         <>
-            <div className="filters">
+            <FilterBar
+                query={query} onQuery={setQuery} placeholder="Search output text"
+                shown={rows.length} total={examples.length}
+                onClear={kind || hood ? () => { setQuery(''); setKind(''); setHood(''); } : undefined}
+                actions={editing === null && <button className="btn btn-primary btn-sm" onClick={() => setEditing('new')}>New example</button>}
+            >
                 <select className="select" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind">
                     <option value="">All kinds</option>
                     {EXAMPLE_KINDS.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
                 </select>
-                <span className="muted small">{rows.length} of {examples.length}</span>
-                {editing === null && (
-                    <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setEditing('new')}>New example</button>
-                )}
-            </div>
+                <select className="select" value={hood} onChange={(e) => setHood(e.target.value)} aria-label="Neighborhood">
+                    <option value="">All neighborhoods</option>
+                    <option value="__any">Any (no neighborhood)</option>
+                    {neighborhoods.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+            </FilterBar>
 
             {editing !== null && (
                 <ExampleForm

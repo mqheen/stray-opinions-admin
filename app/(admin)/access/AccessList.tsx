@@ -1,13 +1,14 @@
 'use client';
 
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { fmtDate } from '@/app/lib/format';
 import type { AccessEntry, FormState } from '@/app/lib/types';
 import { ActiveToggle } from '@/app/components/ActiveToggle';
 import { ConfirmDelete } from '@/app/components/ConfirmDelete';
 import { useSubmit } from '@/app/components/useSubmit';
+import { FilterBar, matchesQuery, useSearchQuery } from '@/app/components/filters';
 
-export function AccessList({ title, placeholder, inputType, entries, addAction, deleteAction, activeAction }: {
+type ListConfig = {
     title: string;
     placeholder: string;
     inputType: 'text' | 'email';
@@ -15,7 +16,29 @@ export function AccessList({ title, placeholder, inputType, entries, addAction, 
     addAction: (formData: FormData) => Promise<FormState>;
     deleteAction: (id: number) => Promise<FormState>;
     activeAction: (id: number, isActive: boolean) => Promise<FormState>;
-}) {
+};
+
+// One search box over both lists (domains and emails).
+export function AccessManager({ lists }: { lists: ListConfig[] }) {
+    const [query, setQuery] = useSearchQuery();
+    const filtered = useMemo(
+        () => lists.map((l) => l.entries.filter((e) => matchesQuery(query, e.value, e.note))),
+        [lists, query]
+    );
+    const shown = filtered.reduce((n, f) => n + f.length, 0);
+    const total = lists.reduce((n, l) => n + l.entries.length, 0);
+
+    return (
+        <>
+            <FilterBar query={query} onQuery={setQuery} placeholder="Search email or domain" shown={shown} total={total} />
+            {lists.map((l, i) => (
+                <AccessList key={l.title} {...l} entries={filtered[i]} filtering={!!query.trim()} />
+            ))}
+        </>
+    );
+}
+
+function AccessList({ title, placeholder, inputType, entries, filtering, addAction, deleteAction, activeAction }: ListConfig & { filtering: boolean }) {
     const formRef = useRef<HTMLFormElement>(null);
     const { state, pending, onSubmit } = useSubmit(addAction, () => formRef.current?.reset());
 
@@ -57,7 +80,7 @@ export function AccessList({ title, placeholder, inputType, entries, addAction, 
                                 </td>
                             </tr>
                         ))}
-                        {entries.length === 0 && <tr><td colSpan={5} className="muted">None yet.</td></tr>}
+                        {entries.length === 0 && <tr><td colSpan={5} className="muted">{filtering ? 'No matches.' : 'None yet.'}</td></tr>}
                     </tbody>
                 </table>
             </div>

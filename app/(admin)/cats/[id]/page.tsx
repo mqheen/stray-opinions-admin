@@ -7,7 +7,7 @@ import type { Generation } from '@/app/lib/types';
 import { Thumb } from '@/app/components/Thumb';
 import { Tag } from '@/app/components/StatusTag';
 import { KindTag, VoteMark } from '@/app/components/KindTag';
-import { CatForm } from '../CatForm';
+import { CatEditor, CatForm, SaveButton } from '../CatForm';
 import { DeleteCatButton } from '../DeleteCatButton';
 import { updateCat } from '../actions';
 
@@ -37,7 +37,7 @@ export default async function EditCatPage({ params }: PageProps<'/cats/[id]'>) {
     const name = cat.cat_name ?? 'Unnamed';
 
     return (
-        <>
+        <CatEditor action={updateCat.bind(null, cat.id)}>
             <div className="page-head">
                 <div>
                     <div className="small"><Link href="/cats">← Cats</Link></div>
@@ -45,13 +45,13 @@ export default async function EditCatPage({ params }: PageProps<'/cats/[id]'>) {
                 </div>
                 <div className="form-actions">
                     <Link className="btn" href={`/requests?generation_id=${cat.id}`}>Requests</Link>
-                    <DeleteCatButton id={cat.id} name={name} />
+                    <SaveButton label="Save changes" />
                 </div>
             </div>
 
             <div className="edit-layout">
                 <div className="card">
-                    <CatForm action={updateCat.bind(null, cat.id)} initial={cat} submitLabel="Save changes" />
+                    <CatForm initial={cat} />
                 </div>
 
                 <div className="stack">
@@ -95,6 +95,10 @@ export default async function EditCatPage({ params }: PageProps<'/cats/[id]'>) {
                     </div>
                 </div>
             </div>
-        </>
+
+            <div className="page-foot">
+                <DeleteCatButton id={cat.id} name={name} />
+            </div>
+        </CatEditor>
     );
 }

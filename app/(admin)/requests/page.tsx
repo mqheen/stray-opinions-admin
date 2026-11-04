@@ -8,6 +8,7 @@ import { RequestsTable, type RequestRow } from './RequestsTable';
 type Row = Pick<GenerationRequest, 'id' | 'user_id' | 'kind' | 'status' | 'generation_id' | 'started_at' | 'duration_ms'> & {
     profiles: { first_name: string | null; last_name: string | null; avatar_url: string | null } | null;
     prompt_chain_mixes: { name: string } | null;
+    generations: { cat_name: string | null } | null;
 };
 
 export default async function RequestsPage({ searchParams }: PageProps<'/requests'>) {
@@ -17,7 +18,7 @@ export default async function RequestsPage({ searchParams }: PageProps<'/request
     const { supabase } = await getSessionProfile();
     const requests = await fetchAll<Row>((from, to) => {
         let q = supabase.from('generation_requests')
-            .select('id, user_id, kind, status, generation_id, started_at, duration_ms, profiles(first_name, last_name, avatar_url), prompt_chain_mixes(name)');
+            .select('id, user_id, kind, status, generation_id, started_at, duration_ms, profiles(first_name, last_name, avatar_url), prompt_chain_mixes(name), generations(cat_name)');
         if (generationId !== null) q = q.eq('generation_id', generationId);
         return q.order('started_at', { ascending: false }).order('id', { ascending: false }).range(from, to)
             .overrideTypes<Row[], { merge: false }>();
@@ -33,6 +34,7 @@ export default async function RequestsPage({ searchParams }: PageProps<'/request
         user: r.user_id ? fullName(r.profiles, 'Unknown user') : '—',
         avatar_url: r.profiles?.avatar_url ?? null,
         mix: r.prompt_chain_mixes?.name ?? null,
+        cat: r.generations ? r.generations.cat_name ?? 'Unnamed' : null,
     }));
 
     return (
