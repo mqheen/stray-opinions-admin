@@ -9,6 +9,9 @@ import { Tag } from '@/app/components/StatusTag';
 import { useSubmit } from '@/app/components/useSubmit';
 import { createExample, deleteExample, setExampleActive, updateExample } from './actions';
 
+// The stored kind value stays 'tip'; only the label says roast.
+const kindLabel = (k: ExampleKind) => (k === 'tip' ? 'roast' : k);
+
 const KIND_TONE: Record<ExampleKind, 'sky' | 'butter' | 'mint' | 'red'> = {
     bio: 'sky', tip: 'butter', image_prompt: 'mint', caption: 'red',
 };
@@ -26,7 +29,7 @@ export function ExamplesManager({ examples }: { examples: GenerationExample[] })
             <div className="filters">
                 <select className="select" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind">
                     <option value="">All kinds</option>
-                    {EXAMPLE_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+                    {EXAMPLE_KINDS.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
                 </select>
                 <span className="muted small">{rows.length} of {examples.length}</span>
                 {editing === null && (
@@ -58,7 +61,7 @@ export function ExamplesManager({ examples }: { examples: GenerationExample[] })
                     <tbody>
                         {rows.map((e) => (
                             <tr key={e.id} className={editing !== 'new' && editing?.id === e.id ? 'editing' : e.is_active ? undefined : 'inactive'}>
-                                <td><Tag tone={KIND_TONE[e.kind]}>{e.kind}</Tag></td>
+                                <td><Tag tone={KIND_TONE[e.kind]}>{kindLabel(e.kind)}</Tag></td>
                                 <td className="nowrap">{e.neighborhood ?? <span className="muted">any</span>}</td>
                                 <td><div className="truncate" style={{ maxWidth: 240 }} title={e.input ?? ''}>{e.input ?? '—'}</div></td>
                                 <td><div className="truncate" title={e.output}>{e.output}</div></td>
@@ -66,7 +69,7 @@ export function ExamplesManager({ examples }: { examples: GenerationExample[] })
                                 <td>
                                     <div className="row-actions">
                                         <button className="btn btn-sm" onClick={() => setEditing(e)}>Edit</button>
-                                        <ConfirmDelete title={`Delete this ${e.kind} example?`} action={deleteExample.bind(null, e.id)} />
+                                        <ConfirmDelete title={`Delete this ${kindLabel(e.kind)} example?`} action={deleteExample.bind(null, e.id)} />
                                     </div>
                                 </td>
                             </tr>
@@ -89,7 +92,7 @@ function ExampleForm({ example, defaultKind, onDone }: { example: GenerationExam
                 <label className="field">
                     <span>Kind *</span>
                     <select className="select" name="kind" required defaultValue={example?.kind ?? defaultKind}>
-                        {EXAMPLE_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+                        {EXAMPLE_KINDS.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
                     </select>
                 </label>
                 <label className="field">
