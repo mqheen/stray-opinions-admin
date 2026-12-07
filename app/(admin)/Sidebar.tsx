@@ -28,7 +28,7 @@ export function Sidebar({ email, name, avatarUrl }: { email: string; name: strin
 
     return (
         <aside className="sidebar">
-            <div className="brand display">Bodega Admin</div>
+            <div className="brand display">Stray Opinions Admin</div>
             <nav className="nav">
                 {SECTIONS.map((section) => (
                     <div key={section.title ?? 'top'} className="nav-section">

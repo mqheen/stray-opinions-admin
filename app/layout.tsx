@@ -14,8 +14,8 @@ const sans = Nunito_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Bodega Admin",
-  description: "Back office for the bodega cats app",
+  title: "Stray Opinions Admin",
+  description: "Admin panel for Stray Opinions",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
