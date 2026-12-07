@@ -4,15 +4,11 @@ The admin panel for [Stray Opinions](https://github.com/mqheen/stray-opinions), 
 
 It reads and writes the same Supabase database as the consumer app. It is used to manage cats, images and prompt chains, and to look at usage and generation logs.
 
-## Screenshots
+![Overview page with user, cat and vote counts, cats ranked by neighborhood, and a 14-day activity chart](docs/screenshots/overview.png)
 
-![Login page](docs/screenshots/login.png)
-
-![Overview page](docs/screenshots/overview.png)
-*Overview: headline counts, cats by neighborhood and the last 14 days.*
-
-![Cats page](docs/screenshots/cats.png)
-*Cats: every cat with its status, kind, neighborhood and score.*
+| Browsing cats | Few-shot examples |
+| --- | --- |
+| ![Cats table with status, kind, neighborhood, score and publish controls](docs/screenshots/cats.png) | ![Examples table of roast and bio examples by neighborhood, with active toggles](docs/screenshots/examples.png) |
 
 ## What you can do here
 
@@ -22,10 +18,6 @@ It reads and writes the same Supabase database as the consumer app. It is used t
 - **Chains**: read the prompt chains. Edit each step's model, prompts, temperature, max tokens and output key.
 - **Mixes**: choose which chains run for a feature, with a weight and a run order.
 - **Terms, Examples, Models, Providers**: create, edit and delete.
-
-![Examples page](docs/screenshots/examples.png)
-*Examples: the few-shot examples fed to the chains.*
-
 - **Requests and Responses**: read-only logs of every generation run and every LLM call, with the prompt sent, the response, tokens, latency and errors.
 - **Users**: read-only, with streak and an admin badge.
 - **Votes**: read-only.
