@@ -8,8 +8,11 @@ It reads and writes the same Supabase database as the consumer app. It is used t
 
 ![Login page](docs/screenshots/login.png)
 
-<!-- TODO: add a screenshot of the Overview page (docs/screenshots/overview.png) -->
-<!-- TODO: add a screenshot of the Cats page (docs/screenshots/cats.png) -->
+![Overview page](docs/screenshots/overview.png)
+*Overview: headline counts, cats by neighborhood and the last 14 days.*
+
+![Cats page](docs/screenshots/cats.png)
+*Cats: every cat with its status, kind, neighborhood and score.*
 
 ## What you can do here
 
@@ -19,6 +22,10 @@ It reads and writes the same Supabase database as the consumer app. It is used t
 - **Chains**: read the prompt chains. Edit each step's model, prompts, temperature, max tokens and output key.
 - **Mixes**: choose which chains run for a feature, with a weight and a run order.
 - **Terms, Examples, Models, Providers**: create, edit and delete.
+
+![Examples page](docs/screenshots/examples.png)
+*Examples: the few-shot examples fed to the chains.*
+
 - **Requests and Responses**: read-only logs of every generation run and every LLM call, with the prompt sent, the response, tokens, latency and errors.
 - **Users**: read-only, with streak and an admin badge.
 - **Votes**: read-only.
