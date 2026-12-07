@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { LlmModel, LlmProvider, ModelKind } from '@/app/lib/types';
+import { API_KEY_ENVS, isAllowedApiKeyEnv } from '@/app/lib/api-keys';
 import { ActiveToggle } from '@/app/components/ActiveToggle';
 import { ConfirmDelete } from '@/app/components/ConfirmDelete';
 import { Tag } from '@/app/components/StatusTag';
@@ -96,8 +97,13 @@ function ProviderForm({ provider, onDone }: { provider: LlmProvider | null; onDo
                 </label>
                 <label className="field">
                     <span>API key env var (name only)</span>
-                    <input className="input mono" name="api_key_env" placeholder="GROQ_API_KEY" pattern="[A-Z][A-Z0-9_]*"
-                        autoComplete="off" spellCheck={false} defaultValue={provider?.api_key_env ?? ''} />
+                    <select className="select mono" name="api_key_env" defaultValue={provider?.api_key_env ?? ''}>
+                        <option value="">None</option>
+                        {API_KEY_ENVS.map((name) => <option key={name} value={name}>{name}</option>)}
+                        {provider?.api_key_env && !isAllowedApiKeyEnv(provider.api_key_env) && (
+                            <option value={provider.api_key_env}>{provider.api_key_env} (not allowed)</option>
+                        )}
+                    </select>
                 </label>
             </div>
             <div className="form-actions">

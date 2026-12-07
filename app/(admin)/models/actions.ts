@@ -3,11 +3,10 @@
 import { deleteRow, insertRow, setActive, updateRow } from '@/app/lib/crud';
 import { formBool, formInt, formText } from '@/app/lib/form-data';
 import type { FormState } from '@/app/lib/types';
+import { API_KEY_ENVS, isAllowedApiKeyEnv } from '@/app/lib/api-keys';
 
 const PATHS = ['/models'];
 const MODEL_KINDS = ['text', 'vision', 'image'];
-// An env var NAME like GROQ_API_KEY. Rejecting anything else also stops a pasted secret from being stored.
-const ENV_NAME = /^[A-Z][A-Z0-9_]*$/;
 
 function parseProvider(formData: FormData) {
     const fields = {
@@ -18,8 +17,9 @@ function parseProvider(formData: FormData) {
     };
     if (!fields.name) return { error: 'Name is required.' };
     if (fields.base_url && !/^https?:\/\//.test(fields.base_url)) return { error: 'Base URL must start with http:// or https://.' };
-    if (fields.api_key_env && !ENV_NAME.test(fields.api_key_env)) {
-        return { error: 'API key env must be an environment variable name like GROQ_API_KEY, not a key.' };
+    // Only names on the allowlist, so a pasted secret or an arbitrary env var can never be stored.
+    if (fields.api_key_env && !isAllowedApiKeyEnv(fields.api_key_env)) {
+        return { error: `API key env must be one of: ${API_KEY_ENVS.join(', ')}.` };
     }
     return { fields };
 }
